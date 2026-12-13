@@ -1,0 +1,29 @@
+[package]
+name = "bevy_ai_mcp"
+version = "0.20.0-dev"
+edition = "2024"
+publish = false
+description = "MCP server and CLI bridge for Bevy AI Harness and T3 Code"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "bevy-ai-mcp"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+async-io = "2"
+base64 = { version = "0.23.0", default-features = false, features = ["std"] }
+bevy_remote = { path = "../../crates/bevy_remote", default-features = false, features = ["client"] }
+bevy_tasks = { path = "../../crates/bevy_tasks", features = ["multi_threaded", "async-io"] }
+bevy_transform = { path = "../../crates/bevy_transform", features = ["multi_threaded"] }
+image = { version = "0.25.2", default-features = false, features = ["png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.140"
+
+[dev-dependencies]
+bevy_ai_harness = { path = "../../crates/bevy_ai_harness", default-features = false, features = ["http"] }
+bevy_app = { path = "../../crates/bevy_app" }
+bevy_remote = { path = "../../crates/bevy_remote", default-features = false, features = ["http", "client"] }
+
+[lints]

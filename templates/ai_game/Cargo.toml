@@ -1,0 +1,28 @@
+[workspace]
+
+[package]
+name = "{{GAME_NAME}}"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bevy = { path = "{{BEVY_PATH}}" }
+
+[features]
+default = []
+ai_harness = ["bevy/ai_harness"]
+# Note: on Windows, avoid combining `bevy/dynamic_linking` with `ai_harness` (PE DLL 65,535 export limit).
+dev = ["ai_harness"]
+
+[dev-dependencies]
+bevy = { path = "{{BEVY_PATH}}", default-features = false, features = ["bevy_ai_harness"] }
+
+# Fast incremental rebuilds for your game while keeping Bevy dependencies fast at runtime.
+# Disabling full PDB debuginfo on dependencies avoids multi-hundred-MB linker I/O on Windows.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = 0

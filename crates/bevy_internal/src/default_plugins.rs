@@ -99,6 +99,8 @@ plugin_group! {
         bevy_inspector::overlay:::InspectorOverlayPlugin,
         #[cfg(feature = "inspector")]
         bevy_inspector::observer_list:::InspectorObserversPlugin,
+        #[cfg(feature = "ai_harness")]
+        bevy_ai_harness:::AiHarnessPlugin,
         #[plugin_group]
         #[cfg(feature = "bevy_ui_widgets")]
         bevy_ui_widgets:::UiWidgetsPlugins,

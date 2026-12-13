@@ -49,6 +49,8 @@ exclude = [
   "tests-integration",
   # Fuzz testing crates
   "crates/bevy_ecs/fuzz",
+  # Standalone starter templates
+  "templates/ai_game",
 ]
 
 [workspace.lints.clippy]
@@ -418,6 +420,12 @@ bevy_remote = ["bevy_internal/bevy_remote"]
 
 # Enable a native client for calling a running app over the Bevy Remote Protocol, used by in-engine tools like the inspector and by the remote examples
 bevy_remote_client = ["bevy_remote", "bevy_internal/bevy_remote_client"]
+
+# AI-first inspection, screenshot, spatial snapshot, and testing harness crate (`bevy::ai_harness`)
+bevy_ai_harness = ["bevy_internal/bevy_ai_harness", "bevy_remote"]
+
+# Automatically registers `AiHarnessPlugin` in `DefaultPlugins` with debug stepping support
+ai_harness = ["bevy_internal/ai_harness", "bevy_ai_harness"]
 
 # Enable integration with `tracing` and `log`
 bevy_log = ["bevy_internal/bevy_log"]
@@ -6015,3 +6023,27 @@ name = "Clipboard"
 description = "Demonstrates reading and writing text and images with the system clipboard"
 category = "Usage"
 wasm = true
+
+[[example]]
+name = "ai_harness_sandbox"
+path = "examples/ai_harness/sandbox.rs"
+doc-scrape-examples = false
+required-features = ["ai_harness"]
+
+[package.metadata.example.ai_harness_sandbox]
+name = "AI Harness Sandbox"
+description = "3D + UI verification sandbox for bevy_ai_harness and bevy-ai-mcp"
+category = "Dev tools"
+wasm = false
+
+[[example]]
+name = "ai_asset_viewer"
+path = "examples/ai_harness/asset_viewer.rs"
+doc-scrape-examples = false
+required-features = ["ai_harness"]
+
+[package.metadata.example.ai_asset_viewer]
+name = "AI Asset Viewer"
+description = "3-point-lit neutral studio viewer for multi-angle glTF/GLB inspection"
+category = "Dev tools"
+wasm = false

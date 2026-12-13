@@ -122,6 +122,12 @@ pub struct RemoteHttpPlugin {
         expect(dead_code, reason = "only used by the render sub-app")
     )]
     render_port: u16,
+    /// Whether the render sub-app HTTP server should be started.
+    #[cfg_attr(
+        not(feature = "bevy_render"),
+        expect(dead_code, reason = "only used by the render sub-app")
+    )]
+    render_server_enabled: bool,
     /// The headers that Bevy will include in its HTTP responses
     headers: Headers,
 }
@@ -132,6 +138,7 @@ impl Default for RemoteHttpPlugin {
             address: DEFAULT_ADDR,
             port: DEFAULT_PORT,
             render_port: DEFAULT_RENDER_PORT,
+            render_server_enabled: true,
             headers: Headers::new(),
         }
     }
@@ -147,6 +154,10 @@ impl Plugin for RemoteHttpPlugin {
         #[cfg(feature = "bevy_render")]
         {
             use bevy_ecs::schedule::common_conditions::run_once;
+
+            if !self.render_server_enabled {
+                return;
+            }
 
             let Some(render_app) = app.get_sub_app_mut(RenderApp) else {
                 return;
@@ -177,6 +188,18 @@ impl RemoteHttpPlugin {
     #[must_use]
     pub fn with_port(mut self, port: u16) -> Self {
         self.port = port;
+        self
+    }
+    /// Set the remote port that the render sub-app server will listen on.
+    #[must_use]
+    pub fn with_render_port(mut self, port: u16) -> Self {
+        self.render_port = port;
+        self
+    }
+    /// Enable or disable the render sub-app HTTP server.
+    #[must_use]
+    pub fn with_render_server_enabled(mut self, enabled: bool) -> Self {
+        self.render_server_enabled = enabled;
         self
     }
     /// Set the extra headers that the response will include.
@@ -263,13 +286,14 @@ async fn server_main(
     methods: RemoteMethods,
     headers: Headers,
 ) -> AnyhowResult<()> {
-    listen(
-        Async::<TcpListener>::bind((address, port))?,
-        &request_sender,
-        &methods,
-        &headers,
-    )
-    .await
+    let listener = match Async::<TcpListener>::bind((address, port)) {
+        Ok(listener) => listener,
+        Err(err) => {
+            bevy_log::error!("Failed to bind BRP HTTP server on {address}:{port}: {err}");
+            return Err(err.into());
+        }
+    };
+    listen(listener, &request_sender, &methods, &headers).await
 }
 
 async fn listen(
