@@ -49,7 +49,7 @@ exclude = [
   "tests-integration",
   # Fuzz testing crates
   "crates/bevy_ecs/fuzz",
-  # Standalone starter templates
+  # Standalone starter templates (manifest stored as Cargo.toml.tmpl so Cargo git deps ignore placeholders)
   "templates/ai_game",
 ]
 

@@ -182,8 +182,8 @@ fn copy_template_recursive(
             continue;
         }
 
-        let dest = dest_root.join(rel);
         if path.is_dir() {
+            let dest = dest_root.join(rel);
             std::fs::create_dir_all(&dest)?;
             copy_template_recursive(
                 template_root,
@@ -195,6 +195,18 @@ fn copy_template_recursive(
                 created,
             )?;
         } else {
+            // Strip `.tmpl` suffix (e.g. `Cargo.toml.tmpl` -> `Cargo.toml`) so template
+            // manifests containing `{{...}}` placeholders are ignored when Cargo scans git deps.
+            let dest_rel_str = rel_str.strip_suffix(".tmpl").unwrap_or(&rel_str);
+            let dest = if let Some(stripped_name) = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .and_then(|n| n.strip_suffix(".tmpl"))
+            {
+                dest_root.join(rel.with_file_name(stripped_name))
+            } else {
+                dest_root.join(rel)
+            };
             if let Some(parent) = dest.parent() {
                 std::fs::create_dir_all(parent)?;
             }
@@ -205,8 +217,63 @@ fn copy_template_recursive(
                 .replace("{{BEVY_PATH}}", bevy_path_toml)
                 .replace("{{SHARED_TARGET_BLOCK}}", shared_target_block);
             std::fs::write(&dest, rendered)?;
-            created.push(rel_str);
+            created.push(dest_rel_str.to_string());
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn scaffold_strips_tmpl_suffix_and_renders_cargo_toml() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("system clock after epoch")
+            .as_nanos();
+        let target_dir = std::env::temp_dir().join(format!(
+            "bevy_ai_mcp_scaffold_test_{}_{}",
+            std::process::id(),
+            unique
+        ));
+
+        let params = NewGameParams {
+            name: "Space-Miner".to_string(),
+            target_dir: target_dir.clone(),
+            bevy_path: Some(default_bevy_root()),
+            shared_target_dir: None,
+            git_init: false,
+        };
+
+        let result = scaffold_new_game(&params).expect("scaffold should succeed");
+
+        assert!(
+            result.created_files.iter().any(|f| f == "Cargo.toml"),
+            "expected Cargo.toml in created_files, got {:?}",
+            result.created_files
+        );
+        assert!(
+            !result.created_files.iter().any(|f| f.ends_with(".tmpl")),
+            "did not expect raw .tmpl entries in created_files, got {:?}",
+            result.created_files
+        );
+
+        let cargo_toml_path = target_dir.join("Cargo.toml");
+        assert!(cargo_toml_path.is_file(), "Cargo.toml should be generated");
+        assert!(
+            !target_dir.join("Cargo.toml.tmpl").exists(),
+            "Cargo.toml.tmpl should not be left behind"
+        );
+
+        let manifest =
+            std::fs::read_to_string(&cargo_toml_path).expect("generated Cargo.toml should be readable");
+        assert!(manifest.contains("name = \"space_miner\""));
+        assert!(!manifest.contains("{{GAME_NAME}}"));
+        assert!(!manifest.contains("{{BEVY_PATH}}"));
+
+        let _ = std::fs::remove_dir_all(&target_dir);
+    }
 }
