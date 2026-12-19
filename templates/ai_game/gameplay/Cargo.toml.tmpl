@@ -1,0 +1,14 @@
+[package]
+name = "{{GAME_NAME}}_gameplay"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+dev = []
+
+[dependencies]
+bevy = { workspace = true, features = ["std"] }
+
+[dev-dependencies]
+bevy = { workspace = true, features = ["bevy_ai_harness_headless"] }

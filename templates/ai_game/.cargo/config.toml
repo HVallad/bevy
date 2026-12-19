@@ -1,6 +1,5 @@
 {{SHARED_TARGET_BLOCK}}
 [target.x86_64-pc-windows-msvc]
-linker = "C:/Users/hunte/.rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe"
-rustdocflags = [
-  "-Clinker=C:/Users/hunte/.rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe",
-]
+# rustc finds the linker bundled with the active toolchain.
+linker = "rust-lld.exe"
+rustdocflags = ["-Clinker=rust-lld.exe"]

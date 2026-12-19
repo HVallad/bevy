@@ -6,7 +6,7 @@ This game is built on the local Bevy `0.20.0-dev` fork at `{{BEVY_PATH}}` with t
 1. **Call `bevy_guide`** if you need a refresher on Bevy `0.20.0-dev` APIs (`WorldAssetRoot` instead of `SceneRoot`, `Message` vs `Event`, `DirectionalLight::shadow_maps_enabled`, `bevy::ui_widgets::Button` + `On<Activate>`).
 2. **Always build/launch with `features: ["dev"]`** during development (enables `ai_harness` + `file_watcher` hot-reload, while keeping shipping release builds completely clean; on Windows MSVC use static linking + `rust-lld`, not `bevy/dynamic_linking`).
 3. **Name important entities & UI controls** (`Name::new("...")`) and derive `Reflect` + `#[reflect(Component)]` / `#[reflect(Resource)]` on gameplay state so `bevy_observe`, `bevy_input`, and `bevy_run_scenario` can verify everything reliably.
-4. **Keep gameplay inside `src/lib.rs` (`GamePlugin`)** so `cargo test` runs fast deterministic `AiTestApp` tests without initializing `winit`.
+4. **Keep gameplay in `gameplay/src/lib.rs` (`GameplayPlugin`)** and visuals in `src/lib.rs` (`GamePlugin`). Run `cargo test -p {{GAME_NAME}}_gameplay --features dev` for renderer-free logic tests. Run `cargo test --workspace --features dev` to test integration with the game. Launch with `cargo run -p {{GAME_NAME}} --features dev`.
 5. **Visual verification loop:**
    - `bevy_build_check` (`mode: "check"` / `"test"`)
    - `bevy_launch` (`project_dir: "."`, `features: ["dev"]`) — runs silently in background without stealing focus

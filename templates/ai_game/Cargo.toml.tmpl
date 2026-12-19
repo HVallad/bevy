@@ -1,4 +1,9 @@
 [workspace]
+members = ["gameplay"]
+default-members = [".", "gameplay"]
+
+[workspace.dependencies]
+bevy = { path = "{{BEVY_PATH}}", default-features = false }
 
 [package]
 name = "{{GAME_NAME}}"
@@ -6,7 +11,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-bevy = { path = "{{BEVY_PATH}}" }
+bevy = { workspace = true, features = ["default"] }
+{{GAME_NAME}}_gameplay = { path = "gameplay" }
 
 [features]
 default = []
@@ -14,12 +20,16 @@ ai_harness = ["bevy/ai_harness"]
 # Note: on Windows MSVC, `bevy/dynamic_linking` exceeds the PE DLL 65,535 export limit
 # in Bevy 0.20 (901k+ exported symbols even without `ai_harness`); use static linking with
 # `rust-lld` + `opt-level = 3, debug = 0` on deps instead.
-dev = ["ai_harness", "bevy/file_watcher"]
+dev = [
+    "ai_harness",
+    "bevy/file_watcher",
+    "bevy/bevy_ai_harness_headless",
+    "{{GAME_NAME}}_gameplay/dev",
+]
 
 [dev-dependencies]
-# Headless deterministic test runner only — zero remote/HTTP/serialize overhead so `cargo test`
-# shares the exact same Bevy feature fingerprint as default builds.
-bevy = { path = "{{BEVY_PATH}}", default-features = false, features = ["bevy_ai_harness_headless"] }
+# Keep the test runner available when running tests without dev tooling.
+bevy = { workspace = true, features = ["bevy_ai_harness_headless"] }
 
 # Fast incremental rebuilds for your game while keeping Bevy dependencies fast at runtime.
 # Disabling full PDB debuginfo on dependencies avoids multi-hundred-MB linker I/O on Windows.
