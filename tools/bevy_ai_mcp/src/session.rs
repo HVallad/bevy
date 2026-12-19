@@ -581,8 +581,8 @@ fn run_build_and_start(
     let stderr_buf = rt_arc.lock().unwrap().stderr_lines.clone();
 
     let build_res = build_target_executable(&project_dir, &manifest_path, &params, &stderr_buf);
-    let exe_path = match build_res {
-        Ok(p) => p,
+    let (exe_path, extra_lib_dirs) = match build_res {
+        Ok(res) => res,
         Err(err) => {
             let mut rt = rt_arc.lock().unwrap();
             rt.state = SessionState::Failed;
@@ -639,7 +639,7 @@ fn run_build_and_start(
         cmd.env("BEVY_AI_FIXED_DT", dt.to_string());
     }
 
-    if let Some(augmented_path) = build_dll_search_path(&exe_path) {
+    if let Some(augmented_path) = build_dll_search_path(&exe_path, &extra_lib_dirs) {
         cmd.env("PATH", augmented_path);
     }
 
@@ -723,7 +723,7 @@ fn build_target_executable(
     manifest_path: &Path,
     params: &LaunchParams,
     stderr_buf: &Arc<Mutex<VecDeque<String>>>,
-) -> Result<PathBuf> {
+) -> Result<(PathBuf, Vec<PathBuf>)> {
     let mut cmd = Command::new("cargo");
     cmd.current_dir(project_dir)
         .arg("build")
@@ -754,6 +754,7 @@ fn build_target_executable(
     }
 
     let mut exe_path: Option<PathBuf> = None;
+    let mut extra_lib_dirs: Vec<PathBuf> = Vec::new();
     let mut compiler_errors: Vec<String> = Vec::new();
 
     for line in BufReader::new(stdout).lines().map_while(Result::ok) {
@@ -762,6 +763,25 @@ fn build_target_executable(
         };
         match val.get("reason").and_then(Value::as_str) {
             Some("compiler-artifact") => {
+                if let Some(filenames) = val.get("filenames").and_then(Value::as_array) {
+                    for filename in filenames.iter().filter_map(Value::as_str) {
+                        let p = Path::new(filename);
+                        let is_shared_lib = p
+                            .extension()
+                            .and_then(|e| e.to_str())
+                            .is_some_and(|ext| {
+                                ext.eq_ignore_ascii_case("dll")
+                                    || ext.eq_ignore_ascii_case("so")
+                                    || ext.eq_ignore_ascii_case("dylib")
+                            });
+                        if is_shared_lib
+                            && let Some(parent) = p.parent()
+                            && !extra_lib_dirs.iter().any(|d| d == parent)
+                        {
+                            extra_lib_dirs.push(parent.to_path_buf());
+                        }
+                    }
+                }
                 if let Some(exec) = val.get("executable").and_then(Value::as_str) {
                     let is_match = match (&params.example, &params.bin) {
                         (Some(ex), _) => {
@@ -808,13 +828,22 @@ fn build_target_executable(
         bail!("cargo build failed with status {status}");
     }
 
-    exe_path.ok_or_else(|| {
+    let exe_path = exe_path.ok_or_else(|| {
         anyhow!("cargo build succeeded but produced no executable artifact (specify `bin` or `example`)")
-    })
+    })?;
+    Ok((exe_path, extra_lib_dirs))
 }
 
-fn build_dll_search_path(exe_path: &Path) -> Option<std::ffi::OsString> {
+fn build_dll_search_path(
+    exe_path: &Path,
+    extra_lib_dirs: &[PathBuf],
+) -> Option<std::ffi::OsString> {
     let mut dirs: Vec<PathBuf> = Vec::new();
+    for dir in extra_lib_dirs {
+        if dir.is_dir() && !dirs.iter().any(|d| d == dir) {
+            dirs.push(dir.clone());
+        }
+    }
     if let Some(exe_dir) = exe_path.parent() {
         dirs.push(exe_dir.to_path_buf());
         let deps = exe_dir.join("deps");

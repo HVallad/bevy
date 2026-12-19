@@ -4,7 +4,7 @@ This game is built on the local Bevy `0.20.0-dev` fork at `{{BEVY_PATH}}` with t
 
 ## Key Rules
 1. **Call `bevy_guide`** if you need a refresher on Bevy `0.20.0-dev` APIs (`WorldAssetRoot` instead of `SceneRoot`, `Message` vs `Event`, `DirectionalLight::shadow_maps_enabled`, `bevy::ui_widgets::Button` + `On<Activate>`).
-2. **Always build/launch with `features: ["dev"]`** during development (enables `ai_harness` + `dynamic_linking`, while keeping shipping release builds completely clean).
+2. **Always build/launch with `features: ["dev"]`** during development (enables `ai_harness` + `file_watcher` hot-reload, while keeping shipping release builds completely clean; on Windows MSVC use static linking + `rust-lld`, not `bevy/dynamic_linking`).
 3. **Name important entities & UI controls** (`Name::new("...")`) and derive `Reflect` + `#[reflect(Component)]` / `#[reflect(Resource)]` on gameplay state so `bevy_observe`, `bevy_input`, and `bevy_run_scenario` can verify everything reliably.
 4. **Keep gameplay inside `src/lib.rs` (`GamePlugin`)** so `cargo test` runs fast deterministic `AiTestApp` tests without initializing `winit`.
 5. **Visual verification loop:**

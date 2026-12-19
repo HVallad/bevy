@@ -81,7 +81,7 @@ pub fn tool_definitions() -> Value {
         },
         {
             "name": "bevy_new_game",
-            "description": "Scaffolds a new standalone Bevy 0.20 game repo from templates/ai_game (pre-configured with E:/Coding/Bevy, dev-gated ai_harness + dynamic_linking, rust-lld fast linker, src/lib.rs GamePlugin, and AiTestApp smoke test).",
+            "description": "Scaffolds a new standalone Bevy 0.20 game repo from templates/ai_game (pre-configured with E:/Coding/Bevy, dev-gated ai_harness + file_watcher, headless AiTestApp dev-dep, rust-lld fast linker, src/lib.rs GamePlugin, and smoke test).",
             "inputSchema": {
                 "type": "object",
                 "properties": {

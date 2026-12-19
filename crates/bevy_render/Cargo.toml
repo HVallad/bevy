@@ -22,6 +22,13 @@ spirv_shader_passthrough = ["wgpu/spirv"]
 # TODO: When wgpu switches to DirectX 12 instead of Vulkan by default on windows, make this a default feature
 statically-linked-dxc = ["wgpu/static-dxc"]
 
+# Native desktop/mobile wgpu backends (enabled via `default_platform` / `wgpu_default_backends`,
+# or select a single backend like `wgpu_dx12` on Windows dev builds to skip compiling unused ones).
+wgpu_dx12 = ["wgpu/dx12"]
+wgpu_metal = ["wgpu/metal"]
+wgpu_vulkan = ["wgpu/vulkan"]
+wgpu_default_backends = ["wgpu_dx12", "wgpu_metal", "wgpu_vulkan"]
+
 # Forces the wgpu instance to be initialized using the raw Vulkan HAL, enabling additional configuration
 raw_vulkan_init = ["wgpu/vulkan"]
 
@@ -90,9 +97,6 @@ image = { version = "0.25.2", default-features = false }
 # and Bevy instead wraps `wgpu` types to verify they are not used off their origin thread.
 wgpu = { version = "30", default-features = false, features = [
   "wgsl",
-  "dx12",
-  "metal",
-  "vulkan",
   "fragile-send-sync-non-atomic-wasm",
 ] }
 wgpu-types = { version = "30", default-features = false }

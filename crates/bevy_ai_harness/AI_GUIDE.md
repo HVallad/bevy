@@ -31,9 +31,10 @@ This guide covers the exact Bevy `0.20.0-dev` APIs in `E:\Coding\Bevy` and how t
   - Derive `Reflect` + `#[reflect(Component)]` (and call `app.register_type::<MyComp>()`) on important game state components/resources so `bevy_brp` can inspect and mutate them live.
 - **Keep Game Logic Testable (`src/lib.rs` + `GamePlugin`):**
   - Put gameplay systems in `pub struct GamePlugin` inside `src/lib.rs` and keep `src/main.rs` thin (`DefaultPlugins` + `GamePlugin`).
-  - Write deterministic headless tests using `bevy::ai_harness::test_app::AiTestApp` (never pulls in `winit`).
-- **Keep Harness Out of Shipped Releases:**
-  - Gate `bevy/ai_harness` and `bevy/dynamic_linking` behind a `dev` feature (`default = []`) in `Cargo.toml`.
+  - Write deterministic headless tests using `bevy::ai_harness::test_app::AiTestApp` (never pulls in `winit`), and put `bevy = { ..., default-features = false, features = ["bevy_ai_harness_headless"] }` in `[dev-dependencies]` so `cargo test` shares the exact same Bevy feature fingerprint as default builds.
+- **Keep Harness Out of Shipped Releases & Fast Windows Builds:**
+  - Gate `bevy/ai_harness` and `bevy/file_watcher` behind a `dev` feature (`default = []`) in `Cargo.toml`.
+  - On Windows MSVC, avoid `bevy/dynamic_linking` (exceeds the 65,535 PE DLL export limit in Bevy 0.20); use `rust-lld.exe` with `[profile.dev] opt-level = 1` and `[profile.dev.package."*"] opt-level = 3, debug = 0`.
 
 ## 2. Recommended Autonomous AI Development Loop (`bevy-ai` MCP)
 

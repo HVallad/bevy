@@ -11,11 +11,15 @@ bevy = { path = "{{BEVY_PATH}}" }
 [features]
 default = []
 ai_harness = ["bevy/ai_harness"]
-# Note: on Windows, avoid combining `bevy/dynamic_linking` with `ai_harness` (PE DLL 65,535 export limit).
-dev = ["ai_harness"]
+# Note: on Windows MSVC, `bevy/dynamic_linking` exceeds the PE DLL 65,535 export limit
+# in Bevy 0.20 (901k+ exported symbols even without `ai_harness`); use static linking with
+# `rust-lld` + `opt-level = 3, debug = 0` on deps instead.
+dev = ["ai_harness", "bevy/file_watcher"]
 
 [dev-dependencies]
-bevy = { path = "{{BEVY_PATH}}", default-features = false, features = ["bevy_ai_harness"] }
+# Headless deterministic test runner only — zero remote/HTTP/serialize overhead so `cargo test`
+# shares the exact same Bevy feature fingerprint as default builds.
+bevy = { path = "{{BEVY_PATH}}", default-features = false, features = ["bevy_ai_harness_headless"] }
 
 # Fast incremental rebuilds for your game while keeping Bevy dependencies fast at runtime.
 # Disabling full PDB debuginfo on dependencies avoids multi-hundred-MB linker I/O on Windows.
@@ -26,3 +30,8 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 3
 debug = 0
+
+# Optional higher-FPS dev profile for heavy scene / 4K benchmarking (`cargo run --profile dev-perf --features dev`).
+[profile.dev-perf]
+inherits = "dev"
+opt-level = 2

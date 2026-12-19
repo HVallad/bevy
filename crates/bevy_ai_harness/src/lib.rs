@@ -8,33 +8,52 @@
 
 extern crate alloc;
 
+#[cfg(feature = "remote")]
 use alloc::string::{String, ToString};
+#[cfg(feature = "remote")]
 use alloc::sync::Arc;
+#[cfg(feature = "remote")]
 use bevy_app::{App, AppExit, First, Plugin};
+#[cfg(feature = "remote")]
 use bevy_ecs::message::MessageWriter;
+#[cfg(feature = "remote")]
 use bevy_ecs::resource::Resource;
+#[cfg(feature = "remote")]
 use bevy_ecs::schedule::IntoScheduleConfigs;
+#[cfg(feature = "remote")]
 use bevy_ecs::system::{In, Res};
+#[cfg(feature = "remote")]
 use bevy_ecs::world::World;
+#[cfg(feature = "remote")]
 use bevy_remote::{
     BrpError, BrpResult, RemoteLast, RemoteMethodHandler, RemoteMethods, RemotePlugin,
     RemoteSystems,
 };
+#[cfg(feature = "remote")]
 use bevy_time::TimeUpdateStrategy;
+#[cfg(feature = "remote")]
 use bevy_window::{PrimaryWindow, Window};
+#[cfg(feature = "remote")]
 use core::net::{IpAddr, Ipv4Addr};
+#[cfg(feature = "remote")]
 use core::sync::atomic::{AtomicBool, Ordering};
+#[cfg(feature = "remote")]
 use core::time::Duration;
+#[cfg(feature = "remote")]
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "remote")]
 use serde_json::Value;
+#[cfg(feature = "remote")]
 use std::path::PathBuf;
 
-#[cfg(feature = "http")]
+#[cfg(all(feature = "remote", not(target_family = "wasm")))]
 use bevy_remote::http::RemoteHttpPlugin;
 
 #[cfg(feature = "render")]
 pub mod camera;
+#[cfg(feature = "remote")]
 pub mod control;
+#[cfg(feature = "remote")]
 pub mod logs;
 #[cfg(feature = "render")]
 pub mod screenshot;
@@ -53,6 +72,10 @@ pub const DEFAULT_AI_PORT: u16 = 15702;
 
 /// Curated Bevy `0.20.0-dev` + AI Harness quick reference embedded at compile time.
 pub const AI_GUIDE_MARKDOWN: &str = include_str!("../AI_GUIDE.md");
+
+#[cfg(feature = "remote")]
+mod runtime {
+    use super::*;
 
 /// Runtime configuration for [`AiHarnessPlugin`].
 #[derive(Debug, Clone, Resource)]
@@ -363,7 +386,7 @@ impl Plugin for AiHarnessPlugin {
 
         // Start HTTP transport only when managed or explicitly enabled, and disable the render
         // sub-app HTTP listener by default so multiple sessions never collide on port 15703.
-        #[cfg(all(feature = "http", not(target_family = "wasm")))]
+        #[cfg(all(feature = "remote", not(target_family = "wasm")))]
         if cfg.should_start_http() && !app.is_plugin_added::<RemoteHttpPlugin>() {
             app.add_plugins(
                 RemoteHttpPlugin::default()
@@ -492,8 +515,15 @@ pub fn register_ai_methods(world: &mut World) {
         methods.insert(control::BRP_AI_SPAWN_GLTF_METHOD, spawn_gltf);
     }
 }
+}
 
-#[cfg(test)]
+#[cfg(feature = "remote")]
+pub use runtime::{
+    AiCapabilities, AiHarnessConfig, AiHarnessPlugin, AiHelloResponse, process_ai_hello_request,
+    register_ai_methods,
+};
+
+#[cfg(all(test, feature = "remote"))]
 mod tests {
     use super::*;
 
