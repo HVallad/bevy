@@ -62,14 +62,13 @@ stepping = [
 log_capture = ["remote", "dep:bevy_log"]
 
 [dependencies]
-# Core headless test runner (`test_app::AiTestApp`) dependencies — intentionally minimal and
-# free of `serialize`/`bevy_remote`/HTTP so `cargo test` shares the exact same Bevy feature
-# fingerprint as default game builds.
-bevy_app = { path = "../bevy_app", version = "0.20.0-dev" }
-bevy_diagnostic = { path = "../bevy_diagnostic", version = "0.20.0-dev" }
-bevy_ecs = { path = "../bevy_ecs", version = "0.20.0-dev" }
-bevy_input = { path = "../bevy_input", version = "0.20.0-dev" }
-bevy_time = { path = "../bevy_time", version = "0.20.0-dev" }
+# AiTestApp needs keyboard input even when the caller has no window backend.
+# Let the host select optional ECS features such as backtraces and async tasks.
+bevy_app = { path = "../bevy_app", version = "0.20.0-dev", default-features = false, features = ["std"] }
+bevy_diagnostic = { path = "../bevy_diagnostic", version = "0.20.0-dev", default-features = false, features = ["std"] }
+bevy_ecs = { path = "../bevy_ecs", version = "0.20.0-dev", default-features = false, features = ["std"] }
+bevy_input = { path = "../bevy_input", version = "0.20.0-dev", default-features = false, features = ["std", "keyboard"] }
+bevy_time = { path = "../bevy_time", version = "0.20.0-dev", default-features = false, features = ["std"] }
 
 # optional Bevy crates (gated by `remote` and higher-level features)
 bevy_asset = { path = "../bevy_asset", version = "0.20.0-dev", optional = true }

@@ -1,16 +1,7 @@
-//! Core game logic plugin for `{{GAME_NAME}}`.
-//!
-//! Keeping gameplay inside `GamePlugin` (without `DefaultPlugins`/`WinitPlugin`) allows
-//! `tests/smoke.rs` to run fast, deterministic headless tests via `AiTestApp` on any thread.
+//! Game assembly and visual systems for `{{GAME_NAME}}`.
 
 use bevy::prelude::*;
-
-/// Tracked game state exposed via reflection for live `bevy_brp` inspection.
-#[derive(Resource, Reflect, Default, Debug)]
-#[reflect(Resource)]
-pub struct GameStats {
-    pub ticks: u64,
-}
+pub use {{GAME_NAME}}_gameplay::{GameStats, GameplayPlugin};
 
 /// Core gameplay plugin (logic + optional 3D scene setup).
 pub struct GamePlugin {
@@ -26,18 +17,12 @@ impl Default for GamePlugin {
 
 impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<GameStats>()
-            .register_type::<GameStats>()
-            .add_systems(FixedUpdate, tick_game);
+        app.add_plugins(GameplayPlugin);
 
         if self.with_visuals {
             app.add_systems(Startup, setup_scene);
         }
     }
-}
-
-fn tick_game(mut stats: ResMut<GameStats>) {
-    stats.ticks += 1;
 }
 
 fn setup_scene(

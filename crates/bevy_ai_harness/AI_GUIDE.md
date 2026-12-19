@@ -1,6 +1,6 @@
 # Bevy 0.20.0-dev + AI Harness Quick Guide
 
-This guide covers the exact Bevy `0.20.0-dev` APIs in `E:\Coding\Bevy` and how to drive games autonomously with the `bevy-ai` MCP server.
+This guide covers the Bevy `0.20.0-dev` fork and how to drive games with the `bevy-ai` MCP server.
 
 ## 1. Critical Bevy `0.20.0-dev` API Differences (Do NOT Use Legacy 0.14/0.15 Patterns!)
 
@@ -29,9 +29,10 @@ This guide covers the exact Bevy `0.20.0-dev` APIs in `E:\Coding\Bevy` and how t
   - Interactive UI buttons use `bevy::ui_widgets::{Button, Activate, observe}` with `observe(|_: On<Activate>, ...| { ... })`.
   - Always give interactive UI buttons, readouts, and key 3D entities a unique `Name::new("...")` so `bevy_observe`, `bevy_input`, and `bevy_run_scenario` can target them deterministically by name!
   - Derive `Reflect` + `#[reflect(Component)]` (and call `app.register_type::<MyComp>()`) on important game state components/resources so `bevy_brp` can inspect and mutate them live.
-- **Keep Game Logic Testable (`src/lib.rs` + `GamePlugin`):**
-  - Put gameplay systems in `pub struct GamePlugin` inside `src/lib.rs` and keep `src/main.rs` thin (`DefaultPlugins` + `GamePlugin`).
-  - Write deterministic headless tests using `bevy::ai_harness::test_app::AiTestApp` (never pulls in `winit`), and put `bevy = { ..., default-features = false, features = ["bevy_ai_harness_headless"] }` in `[dev-dependencies]` so `cargo test` shares the exact same Bevy feature fingerprint as default builds.
+- **Keep game logic testable:**
+  - New starter games put simulation systems in `gameplay/src/lib.rs`. The root `GamePlugin` adds `GameplayPlugin` and visual systems. Run `cargo test -p <name>_gameplay --features dev` to skip rendering and windowing, or `cargo test --workspace --features dev` to include integration tests.
+  - In an existing game, use a separate package with Bevy defaults disabled for logic. Add `std` to the Bevy dependency and `bevy_ai_harness_headless` to the Bevy dev-dependency for `bevy::ai_harness::test_app::AiTestApp`. Cargo combines features across selected packages, so select the logic package alone for a renderer-free build.
+  - From the fork root, run `python tools/bevy_ai_mcp/bench_starter.py` with Python 3.10+ and a built `bevy-ai-mcp` to check a temporary starter's gameplay, audio and graphics dependencies. Add `--runs 3` to time small Rust test edits after warming each build. This measures Cargo, compilation, linking and test execution together. It excludes game startup and asset reloading.
 - **Keep Harness Out of Shipped Releases & Fast Windows Builds:**
   - Gate `bevy/ai_harness` and `bevy/file_watcher` behind a `dev` feature (`default = []`) in `Cargo.toml`.
   - On Windows MSVC, avoid `bevy/dynamic_linking` (exceeds the 65,535 PE DLL export limit in Bevy 0.20); use `rust-lld.exe` with `[profile.dev] opt-level = 1` and `[profile.dev.package."*"] opt-level = 3, debug = 0`.

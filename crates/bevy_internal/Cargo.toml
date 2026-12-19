@@ -385,8 +385,7 @@ bevy_remote_client = [
 ]
 
 # Minimal headless deterministic test runner (`bevy::ai_harness::test_app::AiTestApp`).
-# Pulls ZERO remote/HTTP/serialize/render/stepping dependencies so `cargo test` shares
-# the exact same core Bevy feature fingerprint as default builds.
+# Provides keyboard input without requiring a window or renderer.
 bevy_ai_harness_headless = ["dep:bevy_ai_harness"]
 # AI-first harness crate (`bevy::ai_harness`)
 bevy_ai_harness = [
